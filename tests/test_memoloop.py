@@ -34,6 +34,18 @@ class Control(unittest.TestCase):
             self.assertEqual([(c, s) for c, _, s, _ in got], [(6, 3), (0x32, 4)])
             self.assertEqual(m.tlvs(got[0][3]), [(m.T_TEXT, {'x': 'a' * 1200})])
 
+    def test_quiet_hours(self):
+        body = m.quiet_hours(('23:00', '07:00'))
+        self.assertEqual(body[:1] + body[-2:], b'\x05}\0')
+        self.assertEqual(int.from_bytes(body[1:4], 'big'), len(body) - 4)
+        self.assertEqual(m.tlvs(body), [(m.T_JSON, {'pver': 2, 'enabled': 1, 'slots': [{'w': 127, 's': 82800, 'e': 25200}]})])
+        self.assertEqual(m.tlvs(m.quiet_hours())[0][1], {'pver': 2, 'enabled': 0, 'slots': []})
+        for bad in ([('07:00', '07:00')], [('24:00', '07:00')], [('01:00', '02:00')] * 9):
+            with self.assertRaises(ValueError):
+                m.quiet_hours(*bad)
+        with self.assertRaises(ValueError):
+            m.quiet_hours(('01:00', '02:00'), days=128)
+
     def test_bad_checksum_skipped(self):
         bad = bytearray(m.encode(0x06, seq=1))
         bad[-1] ^= 1

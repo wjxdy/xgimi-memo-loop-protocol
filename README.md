@@ -12,8 +12,7 @@
 | 停录 / 开录，读当前是否在录 | ✅ 真机验证 |
 | 读电量、充电状态、型号、固件版本 | ✅ 真机验证 |
 | 提示灯、震动三档 | ✅ 真机验证 |
-| 读「定时不录音」设置 | ✅ 能读 |
-| 写「定时不录音」设置 | ❓ 命令还没抓到 |
+| 定时不录音：手环自己到点停、过后接着录 | ✅ 真机验证 |
 | 固件升级、Android 直连 | ❌ 没研究 |
 
 验证环境：固件 1.0.1.285，iPhone，2026 年 12 月。其他固件可能不同。
@@ -47,6 +46,7 @@ import memoloop as m
 
 m.encode(0x32, m.u8(0), seq=1)          # 停录，写进 protocol02
 m.encode(0xa1, m.u8(3), seq=2)          # 请求补传离线录音
+m.encode(0x3b, m.quiet_hours(('23:00', '07:00')), seq=3)   # 每天这段时间不录音；不带参数就是关掉
 
 live = m.Live()                          # protocol01 收到的字节随到随喂，半条消息会自己接上
 frames = [f for _, fs in live.feed(data) for f in fs]
@@ -60,7 +60,8 @@ open('a.opus', 'wb').write(m.ogg(frames))
 - 用 `ExternalAccessory` 框架，三个协议名写进 `UISupportedExternalAccessoryProtocols`；要后台收录音，再加后台模式 `external-accessory`。自己签名装机可以用，上架 App Store 需要厂商的 MFi 授权。
 - **先落盘再说**：录音传给手机后，手环不再保留。写不进文件就等于丢了。
 - 官方 App 和自己的 App 别同时开，谁先连上录音就归谁。
-- 停录以后手环不再来数据，iOS 不会唤醒后台 App，所以没法靠它自己准点恢复录音。
+- 停录以后手环不再来数据，iOS 不会唤醒后台 App，所以别靠 App 准点停录和恢复，把时段写进手环（`3b`）让它自己来。
+- 没见过的命令号不要挨个试，里面有恢复出厂。
 
 ## 说明
 

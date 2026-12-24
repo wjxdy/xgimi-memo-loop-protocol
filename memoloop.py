@@ -49,7 +49,7 @@ def tlvs(body):
             v = int.from_bytes(v, 'big')
         elif v[:1] == b'{':
             try:
-                v = json.loads(v)
+                v = json.loads(v.rstrip(b'\0'))
             except ValueError:
                 pass
         elif kind == T_TEXT:
@@ -57,6 +57,21 @@ def tlvs(body):
         out.append((kind, v))
         i += 4 + n
     return out if i == len(body) else [(None, body)]
+
+
+def quiet_hours(*slots, days=127):
+    """命令 3b 的载荷：每段 ('23:00', '07:00') 不录音，可跨零点；不给就是关掉。
+    days 是星期位图，周日 1、周一 2 … 周六 64，跨零点时算开始那天。会替换手环里原来的全部时段。"""
+    def sec(t):
+        h, mi = map(int, t.split(':'))
+        if not (0 <= h < 24 and 0 <= mi < 60):
+            raise ValueError('时间要在 00:00～23:59：%s' % t)
+        return h * 3600 + mi * 60
+    out = [{'w': days, 's': sec(a), 'e': sec(b)} for a, b in slots]
+    if len(out) > 8 or not 1 <= days <= 127 or any(x['s'] == x['e'] for x in out):
+        raise ValueError('最多 8 段，星期 1～127，开始和结束不能相同')
+    d = json.dumps({'pver': 2, 'enabled': int(bool(out)), 'slots': out}, separators=(',', ':'))
+    return tlv(T_JSON, d.encode() + b'\0')
 
 
 class Control:
