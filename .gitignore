@@ -1,0 +1,16 @@
+# 真实抓包、录音、官方安装包都不入库
+*.pcap
+*.pcapng
+*.pklg
+*.opus
+*.wav
+*.m4a
+*.bin
+*.part
+*.apk
+*.ipa
+*.dex
+*.so
+out/
+__pycache__/
+.DS_Store
